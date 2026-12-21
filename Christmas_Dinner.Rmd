@@ -1,0 +1,168 @@
+---
+title: "Christmas Dinner Planner"
+output:
+  html_document:
+    df_print: kable
+author: William P Ball
+---
+
+```{r setup, message = FALSE, warning = FALSE}
+library(tidyverse) # version 2.0.0 or later, which includes lubridate
+```
+
+## Your inputs
+
+Edit the values in this section, then choose Run All or Knit. Nothing below it needs changing.
+
+```{r inputs}
+turkey_weight <- 4.5 # kg, weighed after stuffing
+turkey_rest   <- 30  # minutes
+meal_time     <- ymd_hm("2026-12-25 14:30", tz = "Europe/London")
+
+oven_space <- 3  # shelves available across all ovens
+hob_space  <- 4  # rings available
+temp_gap   <- 20 # largest difference in oven temperature (C) you'll accept
+
+# British Turkey Information Service rule: 20 min per kg, plus 90 min (70 if under 4 kg)
+turkey_mins <- 20 * turkey_weight + if_else(turkey_weight >= 4, 90, 70)
+
+# mins         = cooking time
+# ready_before = minutes before the meal that it should be finished
+# where        = "oven", "hob" or "worktop"
+# temp         = fan oven temperature in C (NA if not in the oven)
+# space        = oven shelves or hob rings used
+dishes <- tribble(
+  ~item,                ~mins,       ~ready_before, ~where,    ~temp, ~space,
+  "Turkey",             turkey_mins, turkey_rest,   "oven",    180,   2,
+  "Rest turkey",        turkey_rest, 0,             "worktop", NA,    0,
+  "Stuffing",           45,          0,             "oven",    180,   0.5,
+  "Roast potatoes",     45,          0,             "oven",    200,   1,
+  "Parsnips",           40,          0,             "oven",    200,   1,
+  "Pigs in blankets",   35,          0,             "oven",    180,   0.5,
+  "Yorkshire puddings", 20,          0,             "oven",    220,   1,
+  "Leeks",              15,          0,             "hob",     NA,    1,
+  "Gravy",              10,          0,             "hob",     NA,    1,
+  "Bread sauce",        10,          0,             "hob",     NA,    1,
+  "Sprouts",            8,           0,             "hob",     NA,    1,
+  "Peas & sweetcorn",   5,           0,             "hob",     NA,    1
+)
+```
+
+## Timings
+
+```{r timings}
+plan <- dishes %>%
+  mutate(
+    end   = meal_time - dminutes(ready_before),
+    start = end - dminutes(mins)
+  ) %>%
+  arrange(start, end)
+
+plan %>%
+  transmute(
+    Start = format(start, "%H:%M"),
+    Finish = format(end, "%H:%M"),
+    Item = item,
+    Where = where,
+    `Temp (C fan)` = temp
+  )
+```
+
+## Clashes
+
+Splits oven and hob time at every start and finish, then checks what is on in each slot.
+
+```{r clashes}
+limits <- tribble(
+  ~where, ~available,
+  "oven", oven_space,
+  "hob",  hob_space
+)
+
+clashes <- plan %>%
+  group_by(where) %>%
+  reframe(from = sort(unique(c(start, end)))) %>%
+  mutate(to = lead(from), .by = where) %>%
+  filter(!is.na(to)) %>%
+  inner_join(plan, by = join_by(where, from >= start, to <= end)) %>%
+  inner_join(limits, by = "where") %>%
+  group_by(where, from, to, available) %>%
+  summarise(
+    items      = str_c(item, collapse = ", "),
+    space_used = sum(space),
+    temps      = str_c(sort(unique(temp)), collapse = "/"),
+    temp_range = if_else(all(is.na(temp)), 0, diff(range(temp))),
+    .groups    = "drop"
+  ) %>%
+  mutate(
+    too_full  = space_used > available,
+    temps_off = temp_range > temp_gap,
+    problem   = case_when(
+      too_full & temps_off ~ "Too full, temperatures differ",
+      too_full             ~ "Too full",
+      temps_off            ~ "Temperatures differ"
+    )
+  ) %>%
+  filter(!is.na(problem)) %>%
+  arrange(from)
+
+if (nrow(clashes) == 0) {
+  cat("No clashes")
+} else {
+  clashes %>%
+    transmute(
+      From = format(from, "%H:%M"),
+      To = format(to, "%H:%M"),
+      Where = where,
+      Problem = problem,
+      `Space used` = str_c(space_used, " of ", available),
+      `Temps (C fan)` = temps,
+      Items = items
+    )
+}
+```
+
+## Fridge chart
+
+```{r chart, fig.width = 11, fig.height = 7}
+chart_data <- plan %>%
+  mutate(
+    item  = fct_rev(fct_inorder(item)),
+    where = factor(where, levels = c("oven", "hob", "worktop"),
+                   labels = c("Oven", "Hob", "Worktop")),
+    label = str_c(format(start, "%H:%M"),
+                  if_else(is.na(temp), "", str_c(", ", temp, "C")))
+  )
+
+fridge_chart <- ggplot(chart_data, aes(y = item)) +
+  geom_segment(aes(x = start, xend = end, yend = item, colour = where), linewidth = 8) +
+  geom_text(aes(x = start, label = label), hjust = 1, nudge_x = -120,
+            size = 4.2, colour = "grey15") +
+  geom_vline(xintercept = meal_time, colour = "grey30", linetype = "dashed") +
+  scale_x_datetime(
+    date_breaks = "30 min",
+    labels = function(x) format(x, "%H:%M", tz = "Europe/London"),
+    expand = expansion(mult = c(0.13, 0.03))
+  ) +
+  scale_colour_manual(values = c(Oven = "#257de0", Hob = "#f47230", Worktop = "#00b894")) +
+  labs(
+    title = str_c("Christmas dinner at ", format(meal_time, "%H:%M")),
+    subtitle = str_c("Labels show start time and fan oven temperature. Turkey: ",
+                     turkey_weight, " kg"),
+    x = NULL, y = NULL, colour = NULL
+  ) +
+  theme_minimal(base_size = 15) +
+  theme(
+    legend.position = "top",
+    legend.justification = "left",
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    plot.title.position = "plot",
+    plot.background = element_rect(fill = "white", colour = NA)
+  )
+
+fridge_chart
+
+# A4 landscape, ready to print
+ggsave("christmas_dinner_chart.pdf", fridge_chart, width = 297, height = 210, units = "mm")
+```
