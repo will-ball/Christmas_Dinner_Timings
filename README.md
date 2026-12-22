@@ -16,6 +16,8 @@ You'll need [R](https://cran.r-project.org/), [RStudio](https://posit.co/downloa
 install.packages(c("tidyverse", "rmarkdown"))
 ```
 
+`rmarkdown` is needed for Quarto to run R code. Quarto itself comes with recent versions of RStudio, or you can [install it separately](https://quarto.org/docs/get-started/).
+
 1. Download or clone this repository.
 2. Open `Christmas_Dinner.qmd` in RStudio.
 3. Edit the values under **Your inputs**.
