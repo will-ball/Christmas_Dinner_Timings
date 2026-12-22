@@ -5,6 +5,8 @@ format:
   html:
     df-print: kable
     embed-resources: true
+execute: 
+  echo: false
 ---
 
 ```{r setup, message = FALSE, warning = FALSE}
@@ -13,15 +15,15 @@ library(tidyverse) # version 2.0.0 or later, which includes lubridate
 
 ## Your inputs
 
-Edit the values in this section, then choose Run All or Knit. Nothing below it needs changing.
+Edit the values in this section, then choose Run All or Render. Nothing below it needs changing.
 
 ```{r inputs}
 turkey_weight <- 4.5 # kg, weighed after stuffing
 turkey_rest   <- 30  # minutes
 meal_time     <- ymd_hm("2026-12-25 14:30", tz = "Europe/London")
 
-oven_space <- 3  # shelves available across all ovens
-hob_space  <- 4  # rings available
+oven_space <- 5  # shelves available across all ovens
+hob_space  <- 5  # rings available
 temp_gap   <- 20 # largest difference in oven temperature (C) you'll accept
 
 # British Turkey Information Service rule: 20 min per kg, plus 90 min (70 if under 4 kg)
@@ -45,7 +47,7 @@ dishes <- tribble(
   "Gravy",              10,          0,             "hob",     NA,    1,
   "Bread sauce",        10,          0,             "hob",     NA,    1,
   "Sprouts",            8,           0,             "hob",     NA,    1,
-  "Peas & sweetcorn",   5,           0,             "hob",     NA,    1
+  "Peas & sweetcorn",   5,           0,             "worktop",     NA,    1
 )
 ```
 

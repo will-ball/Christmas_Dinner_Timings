@@ -1,6 +1,6 @@
 # Christmas Dinner Timings
 
-A .qmd file that works out when to start cooking each part of Christmas dinner so that it's all ready at the same time. You give it a meal time, a turkey weight and a list of dishes. It gives you:
+A Quarto document (.qmd) that works out when to start cooking each part of Christmas dinner so that it's all ready at the same time. You give it a meal time, a turkey weight and a list of dishes. It gives you:
 
 - a table of start and finish times, in order
 - a list of clashes, where the oven or hob is too full or dishes need different oven temperatures
