@@ -1,9 +1,10 @@
 ---
 title: "Christmas Dinner Planner"
-output:
-  html_document:
-    df_print: kable
 author: William P Ball
+format:
+  html:
+    df-print: kable
+    embed-resources: true
 ---
 
 ```{r setup, message = FALSE, warning = FALSE}
@@ -124,7 +125,11 @@ if (nrow(clashes) == 0) {
 
 ## Fridge chart
 
-```{r chart, fig.width = 11, fig.height = 7}
+```{r}
+#| label: chart
+#| fig-width: 11
+#| fig-height: 7
+
 chart_data <- plan %>%
   mutate(
     item  = fct_rev(fct_inorder(item)),

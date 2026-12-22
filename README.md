@@ -1,6 +1,6 @@
 # Christmas Dinner Timings
 
-An R Markdown file that works out when to start cooking each part of Christmas dinner so that it's all ready at the same time. You give it a meal time, a turkey weight and a list of dishes. It gives you:
+A .qmd file that works out when to start cooking each part of Christmas dinner so that it's all ready at the same time. You give it a meal time, a turkey weight and a list of dishes. It gives you:
 
 - a table of start and finish times, in order
 - a list of clashes, where the oven or hob is too full or dishes need different oven temperatures
@@ -17,9 +17,9 @@ install.packages(c("tidyverse", "rmarkdown"))
 ```
 
 1. Download or clone this repository.
-2. Open `Christmas_Dinner.Rmd` in RStudio.
+2. Open `Christmas_Dinner.qmd` in RStudio.
 3. Edit the values under **Your inputs**.
-4. Choose **Run All** or **Knit**. The chart is saved as `christmas_dinner_chart.pdf` in the same folder.
+4. Choose **Run All** or **Render**. The chart is saved as `christmas_dinner_chart.pdf` in the same folder.
 
 ## Changing the inputs
 
@@ -61,7 +61,7 @@ The planner points out clashes but doesn't move anything for you. Some things to
 - Give a dish that keeps well a higher `ready_before` value.
 - Use a second oven, air fryer or microwave. Set `where` to `"worktop"` for those dishes to leave them out of the check.
 
-## What it assumes
+## Assumptions
 
 - Preparation is already done. Defrosting, peeling, parboiling and preheating aren't included.
 - Turkey cooking time follows the British Turkey Information Service rule: 20 minutes per kg, plus 70 minutes for birds under 4 kg or 90 minutes for larger ones.
