@@ -32,7 +32,8 @@ install.packages(c("tidyverse", "rmarkdown"))
 | `meal_time` | Date and time you want to eat |
 | `oven_space` | Oven shelves available, across all ovens |
 | `hob_space` | Hob rings available |
-| `temp_gap` | Largest difference in oven temperature (C) you'll accept |
+| `temp_unit` | `"C"` or `"F"`, used for every temperature you enter and see |
+| `temp_gap` | Largest difference in oven temperature you'll accept (20C or 50F unless you change it) |
 
 The time zone is set to `Europe/London`. If you change it in `meal_time`, change it in the chart code too.
 
@@ -44,7 +45,7 @@ The `dishes` table has one row per dish. Add, edit or delete rows to match your 
 | `mins` | Cooking time in minutes |
 | `ready_before` | Minutes before the meal that it should be finished (usually 0) |
 | `where` | `"oven"`, `"hob"` or `"worktop"` |
-| `temp` | Fan oven temperature in C, or `NA` if it isn't in the oven |
+| `temp` | Fan oven temperature in your chosen unit, or `NA` if it isn't in the oven |
 | `space` | Oven shelves or hob rings it uses (0.5 means half a shelf) |
 
 For example, to add red cabbage on the hob, ready 10 minutes early:
@@ -54,6 +55,19 @@ For example, to add red cabbage on the hob, ready 10 minutes early:
 ```
 
 Every row except the last needs a comma at the end.
+
+### Using Fahrenheit
+
+The example dishes are in Celsius. To switch, set `temp_unit` to `"F"` and change the `temp` column to match:
+
+| Celsius | Fahrenheit |
+|---|---|
+| 160 | 325 |
+| 180 | 350 |
+| 200 | 400 |
+| 220 | 425 |
+
+The planner stops with a message if any temperatures look like they're still in the other unit.
 
 ## Dealing with clashes
 

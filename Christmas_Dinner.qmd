@@ -24,7 +24,8 @@ meal_time     <- ymd_hm("2026-12-25 14:30", tz = "Europe/London")
 
 oven_space <- 5  # shelves available across all ovens
 hob_space  <- 5  # rings available
-temp_gap   <- 20 # largest difference in oven temperature (C) you'll accept
+temp_unit  <- "C" # "C" or "F": use the same unit for every temperature below
+temp_gap   <- if_else(temp_unit == "F", 50, 20) # largest difference in oven temperature you'll accept
 
 # British Turkey Information Service rule: 20 min per kg, plus 90 min (70 if under 4 kg)
 turkey_mins <- 20 * turkey_weight + if_else(turkey_weight >= 4, 90, 70)
@@ -32,7 +33,8 @@ turkey_mins <- 20 * turkey_weight + if_else(turkey_weight >= 4, 90, 70)
 # mins         = cooking time
 # ready_before = minutes before the meal that it should be finished
 # where        = "oven", "hob" or "worktop"
-# temp         = fan oven temperature in C (NA if not in the oven)
+# temp         = fan oven temperature in your chosen unit (NA if not in the oven)
+#                160C = 325F, 180C = 350F, 200C = 400F, 220C = 425F
 # space        = oven shelves or hob rings used
 dishes <- tribble(
   ~item,                ~mins,       ~ready_before, ~where,    ~temp, ~space,
@@ -54,6 +56,19 @@ dishes <- tribble(
 ## Timings
 
 ```{r timings}
+# Stops if the temperatures don't match the chosen unit
+if (!temp_unit %in% c("C", "F")) {
+  stop('temp_unit must be "C" or "F"')
+}
+if (temp_unit == "F" && any(dishes$temp < 250, na.rm = TRUE)) {
+  stop("Some temperatures are below 250F. Check they aren't still in C.")
+}
+if (temp_unit == "C" && any(dishes$temp > 260, na.rm = TRUE)) {
+  stop("Some temperatures are above 260C. Check they aren't in F.")
+}
+
+temp_heading <- str_c("Temp (", temp_unit, " fan)")
+
 plan <- dishes %>%
   mutate(
     end   = meal_time - dminutes(ready_before),
@@ -67,7 +82,7 @@ plan %>%
     Finish = format(end, "%H:%M"),
     Item = item,
     Where = where,
-    `Temp (C fan)` = temp
+    !!temp_heading := temp
   )
 ```
 
@@ -119,7 +134,7 @@ if (nrow(clashes) == 0) {
       Where = where,
       Problem = problem,
       `Space used` = str_c(space_used, " of ", available),
-      `Temps (C fan)` = temps,
+      !!temp_heading := temps,
       Items = items
     )
 }
@@ -139,7 +154,7 @@ chart_data <- plan %>%
     where = factor(where, levels = c("oven", "hob", "worktop"),
                    labels = c("Oven", "Hob", "Worktop")),
     label = str_c(format(start, "%H:%M"),
-                  if_else(is.na(temp), "", str_c(", ", temp, "C")))
+                  if_else(is.na(temp), "", str_c(", ", temp, temp_unit)))
   )
 
 fridge_chart <- ggplot(chart_data, aes(y = item)) +
